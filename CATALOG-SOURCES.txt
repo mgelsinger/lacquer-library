@@ -1,0 +1,47 @@
+Catalog integration
+
+Ship catalog.json and scrape-catalog.mjs. Other catalog-work files are temporary research inputs.
+
+The snapshot contains 2,039 individual nail colors from seven official public sources:
+Mooncat 265; Glitch Lacquer 99; LynB Designs 256; Cracked Polish 476;
+Cirque Colors 316; ILNP 594; Haunted Polish 33.
+
+Bee's Knees Lacquer is configured with id bkl. Its live public catalog currently
+returns HTTP 401 and its storefront shows Opening soon. No access restrictions
+were bypassed. The brand remains listed with status unavailable and zero imported
+products. Manual entry supports owned shades while this source is closed.
+
+All public pagination was followed for each accessible source. Complete means
+all pages exposed at the refresh time, not a complete historical archive. Sources
+can omit retired, temporarily hidden, or collaboration-only shades.
+
+Products contain stable brandId-handle IDs, official names, official product
+URLs, first official product image URLs, cleaned description excerpts, source
+tags, current availability and fetchedAt. LynB product names have collection
+suffixes removed; sourceName preserves the full listing name. Empty description
+means the source did not provide one. Never treat availability as ownership.
+
+Optional finish and colorFamily come from official attributes, tags or explicit
+description keywords. Every classification has provenance indicating the method
+and evidence. Description classifications are approximate. Hex swatches are
+intentionally omitted because the sources did not supply verified hex colors.
+Product images are references to the official hosts, not downloaded copies.
+
+Refresh with Node 20 or newer:
+  node scripts/scrape-catalog.mjs --output public/catalog.json
+Refresh just one brand:
+  node scripts/scrape-catalog.mjs --output public/catalog.json --brand mooncat
+
+The output path is relative to the working directory. No packages or API keys
+are needed. The script checks response shape, follows pagination, deduplicates
+IDs, stops repeated pages, times out requests, retries transient failures, and
+does not retry HTTP 401/403/404. Up to three different hosts run concurrently;
+pages on the same host are paced sequentially. Existing data is preserved when
+a brand refresh fails, with partial/unavailable and stale flags. Successful
+refreshes reflect the exposed source catalog. Inventory should retain its own
+product snapshot so owned shades remain available if a brand unlists them later.
+
+Verification completed: a full live run of the final script; 2,039 unique IDs;
+all product names, brand IDs and HTTPS image/source URLs present; boolean
+availability; no raw HTML in descriptions; per-brand counts match products;
+classification provenance present; selected bundle/polish filtering checks.
