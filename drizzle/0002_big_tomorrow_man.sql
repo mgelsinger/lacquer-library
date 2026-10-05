@@ -1,0 +1,1 @@
+ALTER TABLE `inventory` ADD `photo_key` text;

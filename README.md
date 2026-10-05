@@ -46,3 +46,13 @@ See CATALOG-SOURCES.txt for source and classification details.
     npm run build
 
 Local functional verification covers authentication, duplicate additions, manual BKL entries, notes, wear increments, persistence, invalid values, cross-origin requests, stale-write conflicts, and removal. Browser checks cover catalog search, structured WebMCP search/add actions, roulette, and responsive presentation.
+
+## Personal polish photos
+
+Open a saved polish's details and use **On my nails > Upload my photo**. One personal photo can be saved for each polish, replaced, or removed. Brand images are preserved. Personal photos appear on collection cards and roulette results; both the brand and personal photo remain visible in details.
+
+The browser accepts JPEG, PNG, and WebP files up to 20 MB, resizes the longest edge to at most 1,800 pixels, and re-encodes to JPEG before uploading (5 MB server limit). Re-encoding omits original camera/location metadata. HEIC must first be exported as JPEG.
+
+Photo bytes are stored in the BUCKET R2 binding. D1 stores the current opaque photo ID separately from the catalog product and the notes/wear revision. All reads and writes verify the signed-in inventory owner, and image responses are private and noncacheable. Updates compare the prior photo key so simultaneous replacements cannot unlink the winning image. Removing the inventory entry unlinks its personal photo.
+
+Photo verification covers valid upload/read/reload, rejected formats and oversized files, user isolation, competing replacements, removed/obsolete photo URLs, preservation of brand images, and unsaved note drafts.

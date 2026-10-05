@@ -3,6 +3,7 @@ export const inventory = sqliteTable('inventory', {
   ownerId:text('owner_id').notNull(),
   polishId:text('polish_id').notNull(),
   polishJson:text('polish_json').notNull(),
+  photoKey:text('photo_key'),
   revision:integer('revision').notNull().default(0),
   notes:text('notes').notNull().default(''),
   wearCount:integer('wear_count').notNull().default(0),
