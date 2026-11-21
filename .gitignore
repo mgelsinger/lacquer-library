@@ -44,3 +44,6 @@ next-env.d.ts
 /.codex/
 /outputs/
 /work/
+# Home-server credentials and local persistence.
+/.home/
+/backups/

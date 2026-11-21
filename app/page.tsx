@@ -15,6 +15,7 @@ import { PersonalPhoto, type PhotoUpdate } from "@/components/personal-photo";
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
 import { BRANDS, FINISHES, COLORS, label, matches, pickRandom, type Polish, type Catalog, type Entry } from "@/lib/polish";
+import { randomId } from "@/lib/random-id";
 
 function Choice({value,onChange,options,name,disabled}:{value:string;onChange:(v:string)=>void;options:{value:string;label:string}[];name:string;disabled?:boolean}){
  return <Select value={value} onValueChange={onChange} disabled={disabled}><SelectTrigger className="filter-select" aria-label={name}><SelectValue/></SelectTrigger><SelectContent>{options.map(o=><SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select>;
@@ -67,7 +68,7 @@ export default function Home(){
  const pool=entries.filter(e=>(rouletteBrand==='all'||e.polish.brandId===rouletteBrand)&&(!rouletteUnworn||e.wearCount===0));
  const spin=()=>{const choice=pickRandom(pool);if(!choice)return;setSpinning(true);setResult(null);spinTimer.current=setTimeout(()=>{setResult(choice.polish);setSpinning(false);},850);};
  const setSpinBrand=(b:string)=>{setRouletteBrand(b);setResult(null);};
- const saveManual=async(e:React.FormEvent)=>{e.preventDefault();const b=BRANDS.find(b=>b.id===manualBrand)!;const p:Polish={id:'custom-'+crypto.randomUUID(),brand:b.name,brandId:b.id,name:name.trim(),description:'',tags:[],custom:true,...(manualFinish!=='unknown'?{finish:manualFinish}:{}),...(manualColor!=='unknown'?{colorFamily:manualColor}:{})};try{await mutate({action:'add',polish:p,notes:manualNotes});setManual(false);setName('');setManualNotes('');setManualFinish('unknown');setManualColor('unknown');changeView('collection');toast.success(p.name+' added to your collection');}catch(e){toast.error((e as Error).message);}};
+ const saveManual=async(e:React.FormEvent)=>{e.preventDefault();const b=BRANDS.find(b=>b.id===manualBrand)!;const p:Polish={id:'custom-'+randomId(),brand:b.name,brandId:b.id,name:name.trim(),description:'',tags:[],custom:true,...(manualFinish!=='unknown'?{finish:manualFinish}:{}),...(manualColor!=='unknown'?{colorFamily:manualColor}:{})};try{await mutate({action:'add',polish:p,notes:manualNotes});setManual(false);setName('');setManualNotes('');setManualFinish('unknown');setManualColor('unknown');changeView('collection');toast.success(p.name+' added to your collection');}catch(e){toast.error((e as Error).message);}};
  const saveDetails=async(e:React.FormEvent)=>{e.preventDefault();if(!selected)return;try{await mutate({action:'update',id:selected.id,revision:editRevision,notes,wearCount:Number(wearCount),lastWorn:lastWorn||null});setSelected(null);toast.success('Polish details saved');}catch(e){toast.error((e as Error).message);}};
  const remove=async()=>{if(!selected)return;try{await mutate({action:'remove',id:selected.id});if(result?.id===selected.id)setResult(null);setSelected(null);setRemoveConfirm(false);toast.success('Polish removed from your collection');}catch(e){toast.error((e as Error).message);}};
  const catalogReady=!!catalog;

@@ -1,0 +1,45 @@
+name: lacquer-library
+
+services:
+  app:
+    image: lacquer-library:home
+    build:
+      context: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${LACQUER_BIND_IP:-127.0.0.1}:${LACQUER_PORT:-8788}:8788"
+    environment:
+      PORT: "8788"
+      DATA_DIR: /data
+      AUTH_FILE: /run/secrets/lacquer_auth
+      ALLOWED_HOSTS: "${LACQUER_ALLOWED_HOSTS:-localhost:8788,127.0.0.1:8788}"
+    volumes:
+      - lacquer_data:/data
+    secrets:
+      - lacquer_auth
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8788/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    stop_grace_period: 30s
+
+volumes:
+  lacquer_data:
+
+secrets:
+  lacquer_auth:
+    file: ./.home/auth.json
