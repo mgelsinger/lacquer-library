@@ -1,0 +1,24 @@
+# Builds this repo's Dockerfile into an image when a version tag is pushed,
+# using the reusable workflow from the hostit platform repo. Pushes to a branch
+# do not run this, and nothing here deploys anything.
+#
+# This repo is private, and GitHub offers no provenance records for private
+# repos on a personal plan, so that step is turned off. The image is private
+# too: the server pulls it with a read-only credential.
+name: App image
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+  attestations: write
+
+jobs:
+  image:
+    uses: mgelsinger/hostit/.github/workflows/app-image.yml@2086ad7bb071b21a048c46930c6d38c61fbefce7
+    with:
+      provenance: false
