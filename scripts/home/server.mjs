@@ -7,6 +7,10 @@ import { createRuntime } from './runtime.mjs';
 
 const port = Number(process.env.PORT || 8788);
 const allowedHosts = new Set((process.env.ALLOWED_HOSTS || `localhost:${port},127.0.0.1:${port}`).split(',').map(s => s.trim().toLowerCase()));
+// The scheme browsers use to reach this server. Set https behind an HTTPS proxy; forwarded headers are not trusted.
+const scheme = process.env.PUBLIC_SCHEME || 'http';
+if (scheme !== 'http' && scheme !== 'https') throw new Error(`PUBLIC_SCHEME must be http or https, not "${scheme}".`);
+const secure = scheme === 'https';
 const auth = createAuth(JSON.parse(await readFile(process.env.AUTH_FILE || '.home/auth.json', 'utf8')));
 const runtime = await createRuntime({ dataDir: process.env.DATA_DIR || '.home/data' });
 const attempts = new Map();
@@ -37,8 +41,8 @@ const server = createServer({ maxHeaderSize: 16 * 1024, requestTimeout: 60_000 }
     const host = req.headers.host?.toLowerCase();
     if (!host || !allowedHosts.has(host)) return json(res, 403, 'Host not allowed.');
     if (!req.url?.startsWith('/') || req.url.startsWith('//')) return json(res, 400, 'Invalid request.');
-    const url = new URL(req.url, `http://${host}`);
-    if (url.origin !== `http://${host}`) return json(res, 400, 'Invalid request target.');
+    const url = new URL(req.url, `${scheme}://${host}`);
+    if (url.origin !== `${scheme}://${host}`) return json(res, 400, 'Invalid request target.');
     if (url.pathname === '/healthz' && req.method === 'GET') return send(res, 200, 'ok');
     const mutating = !['GET', 'HEAD', 'OPTIONS'].includes(req.method);
     if (mutating && (req.headers['sec-fetch-site'] === 'cross-site' || (req.headers.origin && req.headers.origin !== url.origin))) return json(res, 403, 'Request origin not allowed.');
@@ -46,7 +50,7 @@ const server = createServer({ maxHeaderSize: 16 * 1024, requestTimeout: 60_000 }
     if (url.pathname === '/signin-with-chatgpt' || url.pathname === '/signout-with-chatgpt') {
       if (req.method === 'GET') return send(res, 200, page('', signedIn), 'text/html; charset=utf-8');
       if (req.method !== 'POST') return json(res, 405, 'Method not allowed.');
-      if (url.pathname === '/signout-with-chatgpt') return redirect(res, '/signin-with-chatgpt', { 'Set-Cookie': sessionCookie('', { clear: true }) });
+      if (url.pathname === '/signout-with-chatgpt') return redirect(res, '/signin-with-chatgpt', { 'Set-Cookie': sessionCookie('', { clear: true, secure }) });
       const key = req.socket.remoteAddress;
       const now = Date.now();
       for (const [address, value] of attempts) if (now - value.since > WINDOW_MS) attempts.delete(address);
@@ -58,7 +62,7 @@ const server = createServer({ maxHeaderSize: 16 * 1024, requestTimeout: 60_000 }
       const password = new URLSearchParams((await body(req, 8192)).toString('utf8')).get('password');
       if (!(await auth.checkPassword(password))) return send(res, 401, page('That password did not match. Try again.'), 'text/html; charset=utf-8');
       attempts.delete(key);
-      return redirect(res, '/', { 'Set-Cookie': sessionCookie(auth.issueSession()) });
+      return redirect(res, '/', { 'Set-Cookie': sessionCookie(auth.issueSession(), { secure }) });
     }
     if (!signedIn) {
       if (url.pathname.startsWith('/api/')) return json(res, 401, 'Sign in with your household password.');

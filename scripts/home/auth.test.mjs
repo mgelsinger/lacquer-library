@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { randomBytes, scryptSync } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { createAuth, COOKIE_NAME, sessionCookie } from './auth.mjs';
 
 const password = randomBytes(20).toString('hex');
@@ -34,4 +36,17 @@ test('sessions expire after thirty days', () => {
 test('cookies are HttpOnly, same-site, scoped, and can be cleared', () => {
   assert.match(sessionCookie('token'), /Path=\/; HttpOnly; SameSite=Lax; Max-Age=2592000/);
   assert.match(sessionCookie('', { clear: true }), /Max-Age=0/);
+});
+test('cookies are marked Secure only when asked', () => {
+  assert.doesNotMatch(sessionCookie('token'), /Secure/);
+  assert.doesNotMatch(sessionCookie('', { clear: true }), /Secure/);
+  assert.match(sessionCookie('token', { secure: true }), /Max-Age=2592000; Secure$/);
+  assert.match(sessionCookie('', { clear: true, secure: true }), /Max-Age=0; Secure$/);
+});
+test('the server refuses to start with an unknown PUBLIC_SCHEME', () => {
+  // The check runs before the auth file is read, so point that at nothing.
+  const env = { ...process.env, PUBLIC_SCHEME: 'ftp', AUTH_FILE: 'missing-auth-file.json', DATA_DIR: 'missing-data-dir' };
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL('./server.mjs', import.meta.url))], { env, encoding: 'utf8', timeout: 30_000 });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /PUBLIC_SCHEME must be http or https, not "ftp"./);
 });

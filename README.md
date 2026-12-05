@@ -32,6 +32,8 @@ The app listens only on the configured address. Reserve that address for this co
 
 Inventory and personal photos are stored in the Docker volume `lacquer-library_lacquer_data`, separate from the image. Database migrations run at startup. Rebuilding or replacing the container preserves this volume. The home gateway validates the household session before supplying the app's trusted identity header.
 
+The container reads its settings from environment variables: `PORT`, `DATA_DIR`, `AUTH_FILE`, `ALLOWED_HOSTS` (a comma-separated list of exact Host names, with the port when it is not the standard one) and `PUBLIC_SCHEME`. `PUBLIC_SCHEME` is the scheme browsers use to reach the app, `http` or `https`. It defaults to `http`, which suits the home setup above. Set it to `https` only when an HTTPS proxy sits in front: same-origin checks then expect `https` and the session cookie is marked `Secure`. Forwarded headers from the proxy are ignored, and any other value stops the server at start.
+
 Useful commands, run from this directory:
 
 ```powershell
